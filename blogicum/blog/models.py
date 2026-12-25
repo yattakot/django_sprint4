@@ -12,9 +12,11 @@ class Category(PublishedAndCreatedAt):
     description = models.TextField('Описание')
     slug = models.SlugField(
         'Идентификатор',
-        help_text='Идентификатор страницы для URL; разрешены символы '
-                  'латиницы, цифры, дефис и подчёркивание.',
-        unique=True
+        help_text=(
+            'Идентификатор страницы для URL; разрешены символы '
+            'латиницы, цифры, дефис и подчёркивание.'
+        ),
+        unique=True,
     )
 
     class Meta(PublishedAndCreatedAt.Meta):
@@ -41,8 +43,10 @@ class Post(PublishedAndCreatedAt):
     text = models.TextField('Текст')
     pub_date = models.DateTimeField(
         'Дата и время публикации',
-        help_text='Если установить дату и время в будущем — '
-                  'можно делать отложенные публикации.'
+        help_text=(
+            'Если установить дату и время в будущем — '
+            'можно делать отложенные публикации.'
+        ),
     )
     author = models.ForeignKey(
         User,
@@ -51,21 +55,52 @@ class Post(PublishedAndCreatedAt):
     )
     location = models.ForeignKey(
         Location,
-        blank=True, null=True,
+        blank=True,
+        null=True,
         on_delete=models.SET_NULL,
-        verbose_name='Местоположение'
+        verbose_name='Местоположение',
     )
     category = models.ForeignKey(
-        Category, null=True,
+        Category,
+        null=True,
         on_delete=models.SET_NULL,
-        verbose_name='Категория'
+        verbose_name='Категория',
+    )
+    image = models.ImageField(
+        'Фото',
+        upload_to='post_images',
+        blank=True,
     )
 
     class Meta:
         default_related_name = 'posts'
         verbose_name = 'публикация'
         verbose_name_plural = 'Публикации'
-        ordering = ('-pub_date', )
+        ordering = ('-pub_date',)
 
     def __str__(self) -> str:
         return self.title[:STR_LENGTH]
+
+
+class Comment(models.Model):
+    text = models.TextField('Текст комментария')
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,
+        verbose_name='Публикация',
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        verbose_name='Автор комментария',
+    )
+    created_at = models.DateTimeField('Добавлено', auto_now_add=True)
+
+    class Meta:
+        default_related_name = 'comments'
+        verbose_name = 'комментарий'
+        verbose_name_plural = 'Комментарии'
+        ordering = ('created_at',)
+
+    def __str__(self) -> str:
+        return self.text[:STR_LENGTH]
