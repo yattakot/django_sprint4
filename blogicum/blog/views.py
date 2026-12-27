@@ -13,19 +13,27 @@ from .models import Category, Comment, Post
 User = get_user_model()
 
 
+def filter_published_posts(queryset):
+    return queryset.filter(
+        is_published=True,
+        pub_date__lte=now(),
+        category__is_published=True,
+    )
+
+
+def annotate_and_order_posts(queryset):
+    return queryset.annotate(
+        comment_count=Count('comments')
+    ).order_by('-pub_date')
+
+
 def get_posts_queryset(queryset=None, only_published=True):
     if queryset is None:
         queryset = Post.objects.all()
     queryset = queryset.select_related('author', 'category', 'location')
     if only_published:
-        queryset = queryset.filter(
-            is_published=True,
-            pub_date__lte=now(),
-            category__is_published=True,
-        )
-    return queryset.annotate(
-        comment_count=Count('comments')
-    ).order_by('-pub_date')
+        queryset = filter_published_posts(queryset)
+    return annotate_and_order_posts(queryset)
 
 
 def get_page_obj(request, queryset):
